@@ -25,9 +25,11 @@ async def bootstrap_market_snapshot():
 
     async with aiohttp.ClientSession() as session:
         # 1. Fetch Klines (port the parallel-array payload to [t,o,h,l,c,v])
+        #    We pull the full 2000-candle Min1 series; every minute-timeframe
+        #    1..30 (which MEXC does not serve natively) is aggregated live from
+        #    this real 1m stream by core.multitimeframe.mtf.
         try:
-            from config import KLINE_INTERVAL
-            kline_url = f"{REST_BASE}/api/v1/contract/kline/{SYMBOL}?interval={KLINE_INTERVAL}&limit=200"
+            kline_url = f"{REST_BASE}/api/v1/contract/kline/{SYMBOL}?interval=Min1&limit=2000"
             async with session.get(kline_url) as resp:
                 if resp.status == 200:
                     payload = await resp.json()
@@ -38,13 +40,15 @@ async def bootstrap_market_snapshot():
                     lows = data.get("low", [])
                     closes = data.get("close", [])
                     vols = data.get("vol", [])
-                    from core.market_state import market_state
+                    from core.multitimeframe import mtf
                     candles = [
                         [float(times[i]) * 1000.0, float(opens[i]), float(highs[i]),
                          float(lows[i]), float(closes[i]), float(vols[i])]
                         for i in range(len(times))
                     ]
+                    from core.market_state import market_state
                     market_state.klines_1m.extend(candles)
+                    mtf.rebuild(candles)  # build all 30 aggregate windows
         except Exception:
             pass
 

@@ -84,6 +84,12 @@ def _on_kline(data):
         market_state.klines_1m[-1] = candle
     else:
         market_state.klines_1m.append(candle)
+    # Fold into every aggregate minute-timeframe (1..30) in real time.
+    try:
+        from core.multitimeframe import mtf
+        mtf.sync()
+    except Exception:
+        pass
 
 
 def _on_ticker(data):

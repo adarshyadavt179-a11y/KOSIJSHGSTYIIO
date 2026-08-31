@@ -27,7 +27,9 @@ class MarketState:
         self.recent_cvd_5s = 0.0
 
         # Klines (1m: [OpenTimeMs, O, H, L, C, V])
-        self.klines_1m = deque(maxlen=200)
+        # 2000 candles (the MEXC max limit) so every minute-timeframe 1..30
+        # can be aggregated with >=200 bars for reliable RSI/ATR/EMA/VWAP.
+        self.klines_1m = deque(maxlen=2000)
 
         # Latency
         self.network_latency_ms = 0.0

@@ -17,10 +17,11 @@ from network.streams import (
 from ui.terminal_ui import render_bloomberg_dashboard
 
 WIDTH = 180
+HEIGHT = 96  # tall enough to render the master panel + all 30 scalp boxes
 
 
 async def index(request):
-    console = Console(record=True, width=WIDTH)
+    console = Console(record=True, width=WIDTH, height=HEIGHT)
     console.print(render_bloomberg_dashboard())
     doc = console.export_html(inline_styles=True)
     doc = doc.replace("</head>", '<meta http-equiv="refresh" content="1"></head>')

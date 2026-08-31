@@ -17,5 +17,16 @@ Bloomberg-style XAU/USD scalp terminal on **MEXC Futures XAU_USDT perpetual** (t
 ## Run
 `pip install -r requirements.txt && python main.py` (rich Live TUI; `_ws_loop` reconnects; UI render function safe to call standalone for tests).
 
+## Multi-timeframe (1M..30M) + Master Agent
+- MEXC klines natively serve only **Min1/Min5/Min15/Min30** (Min2..Min30 are @600).
+- `core/multitimeframe.py` aggregates the real Min1 series into N-minute bars for
+  all 30 scalp timeframes (1..30M) — 100% real derived data, no synthesis.
+- `rest_client` bootstraps **2000** real 1m candles; `_on_kline` folds new live 1m
+  candles via `mtf.sync()`; `mtf.snapshots()` + `master_agent.analyze()` run each frame.
+- `master_agent` = confluence of all 30: LONG/SHORT majority vote, ATR-averaged risk,
+  outputs ONE call (IDEAL ENTRY / IDEAL STOP LOSS / IDEAL TARGET 1/2/3) + confidence.
+- `ui/terminal_ui.py` renders 5-column grid of 30 boxes (signal/entry/SL/TP/RSI/ATR +
+  mini chart) + a MASTER panel. No longer renders the old 1H order-book/tape grid.
+
 ## Web mode
 `python web/server.py` serves the same dashboard as auto-refreshing HTML (1s meta refresh, rich `export_html(inline_styles=True)` — note: `export_html` has NO `title` kwarg in installed rich) on port 12000, exposed at https://work-1-pxmkgtdctetxvvfp.prod-runtime.all-hands.dev/ . Port 12001 → work-2 host. Launch detached: `setsid nohup python3 web/server.py > web_server.log 2>&1 &`. NOTE: terminal tool `reset` kills plain nohup children — always use setsid. web/server.py inserts project root into sys.path itself (run from anywhere).
